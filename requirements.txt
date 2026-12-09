@@ -1,0 +1,14 @@
+black==26.1.0
+pre-commit==4.5.1
+pylint==4.0.5
+mypy==1.19.1
+build==1.6.1
+
+brightway25==1.1.1
+pypardiso==0.4.7
+
+typed-argument-parser==1.11.0
+zenodo-get==3.2.0
+
+pandas-stubs==3.0.0.260204
+types-tqdm==4.70.0.20261106cd
