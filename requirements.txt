@@ -11,4 +11,4 @@ typed-argument-parser==1.11.0
 zenodo-get==3.2.0
 
 pandas-stubs==3.0.0.260204
-types-tqdm==4.70.0.20261106cd
+types-tqdm==4.70.0.20261106
