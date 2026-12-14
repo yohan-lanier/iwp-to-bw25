@@ -17,8 +17,8 @@ def download_iwp_xlsx_files(
     *,
     output_dir: Path | str = ".",
     include_co2_uptake: bool = False,
-    ecoinvent_version: Literal["3.8", "3.9", "3.10", "3.11", "3.12"] | None = None,
-    exiobase_version: Literal["3.8.2_and_before", "3.9_and_after"] | None = None,
+    ecoinvent_version: str | None = None,
+    exiobase_version: str | None = None,
 ):
     zenodo_record = IWP_VERSION_ZENODO_ID.get(version)
     if not zenodo_record:
@@ -51,7 +51,11 @@ def download_iwp_xlsx_files(
                     INCLUDE_CO2_UPTAKE, ""
                 )
             )
-
+    if not file_glob:
+        raise ValueError(
+            "An ecoinvent and/or exiobase version must be specified to"
+            "download files."
+        )
     download(
         zenodo_record,
         file_glob=tuple(file_glob) if file_glob else common_pattern + "*.xlsx",

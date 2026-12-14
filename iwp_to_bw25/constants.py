@@ -1,3 +1,6 @@
+EI_SUPPORTED_VERSIONS = ["3.8", "3.9", "3.10", "3.11", "3.12"]
+EXIOBASE_SUPPORTED_VERSIONS = ["3.8.2_and_before", "3.9_and_after"]
+
 IWP_VERSION_ZENODO_ID = {
     "2.2.1": "10.5281/zenodo.1488368",
     "2.1": "10.5281/zenodo.14041258",
@@ -9,3 +12,16 @@ IWP_EI_COMPATIBILITY = {
 }
 
 INCLUDE_CO2_UPTAKE = " (incl. CO2 uptake)"
+
+IWP_ECOINVENT_USEFUL_COLUMNS = [
+    "Impact category",
+    "CF unit",
+    "CF value",
+    "MP or Damage",
+    "ID",
+]
+
+IWP_TOTAL_CAT_TO_UNIT = {
+    "Total ecosystem quality": "PDF.m2.yr",
+    "Total human health": "DALY",
+}
