@@ -1,23 +1,30 @@
+from re import Pattern
 from typing import List, Literal, Tuple, TypedDict
 
+import pandas as pd
 from packaging.version import Version
+from pandas import DataFrame, Series
 
 from iwp_to_bw25.core.constants import INCLUDE_CO2_UPTAKE
 
 
-class BiosphereData(TypedDict):
+class BiosphereMetadata(TypedDict):
     version: str
     bw_name: str
 
 
+class DataForMethodWriting(BiosphereMetadata):
+    cf_data: DataFrame | Series
+
+
 def check_biosphere_version_is_supported(
-    biosphere_data: BiosphereData | None,
+    biosphere_data: BiosphereMetadata | None,
     supported_versions: List[str],
     source_db: Literal["ecoinvent", "exiobase"],
-) -> Tuple[str, str] | Tuple[None, None]:
+) -> str | None:
 
     if not biosphere_data:
-        return (None, None)
+        return None
 
     version = biosphere_data["version"]
     if version not in supported_versions:
@@ -25,7 +32,7 @@ def check_biosphere_version_is_supported(
             f"Unsupported {source_db} biosphere version {version}."
             f" Supported versions are {supported_versions}"
         )
-    return version, biosphere_data["bw_name"]
+    return version
 
 
 def get_exiobase_suffix_from_version(exiobase_version: str) -> str:
@@ -70,3 +77,24 @@ def iwp_file_name_from_parameters(
         f"Unsupported source biosphere {source_biosphere}."
         " Must be either 'ecoinvent' or 'exiobase'."
     )
+
+
+def get_data_for_method_writing(
+    cfs: pd.DataFrame | pd.Series | None, biosphere_data: BiosphereMetadata | None
+) -> DataForMethodWriting | None:
+    if biosphere_data is None:
+        return None
+    if cfs is None and biosphere_data:
+        raise ValueError
+    return {"cf_data": cfs, **biosphere_data}
+
+
+def get_impact_cat_name_and_unit_from_exio_label(
+    label: str, pattern: Pattern
+) -> Tuple[str, str]:
+
+    name_and_unit_match = pattern.match(label.strip())
+    if name_and_unit_match:
+        return name_and_unit_match.group("name"), name_and_unit_match.group("unit")
+
+    raise ValueError(f"Could not extract name and unit from label {label}")

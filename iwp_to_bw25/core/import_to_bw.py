@@ -1,7 +1,11 @@
+import logging
+import re
 from pathlib import Path
-from typing import Literal, cast
+from typing import Any, Dict, Literal, Tuple, cast
 
+import bw2data as bd
 import pandas as pd
+from tqdm import tqdm
 
 from iwp_to_bw25.core.constants import (
     EI_SUPPORTED_VERSIONS,
@@ -11,8 +15,12 @@ from iwp_to_bw25.core.constants import (
 )
 from iwp_to_bw25.core.download_iwp import download_iwp_xlsx_files
 from iwp_to_bw25.core.utils import (
-    BiosphereData,
+    BiosphereMetadata,
+    DataForMethodWriting,
     check_biosphere_version_is_supported,
+    get_data_for_method_writing,
+    get_exiobase_suffix_from_version,
+    get_impact_cat_name_and_unit_from_exio_label,
     iwp_file_name_from_parameters,
 )
 
@@ -20,8 +28,8 @@ from iwp_to_bw25.core.utils import (
 def import_iwp_to_bw25(
     version: Literal["2.2.1", "2.1"],
     variant: Literal["expert", "footprint"],
-    ecoinvent_biosphere: BiosphereData | None = None,
-    exiobase_biosphere: BiosphereData | None = None,
+    ecoinvent_biosphere: BiosphereMetadata | None = None,
+    exiobase_biosphere: BiosphereMetadata | None = None,
     *,
     output_dir: Path | str = ".",
     include_co2_uptake: bool = False,
@@ -31,10 +39,10 @@ def import_iwp_to_bw25(
             "An ecoinvent and/or exiobase version must be specified to"
             "use this module."
         )
-    ei_version, ei_name = check_biosphere_version_is_supported(
+    ei_version = check_biosphere_version_is_supported(
         ecoinvent_biosphere, EI_SUPPORTED_VERSIONS, "ecoinvent"
     )
-    exio_version, exio_name = check_biosphere_version_is_supported(
+    exio_version = check_biosphere_version_is_supported(
         exiobase_biosphere, EXIOBASE_SUPPORTED_VERSIONS, "exiobase"
     )
 
@@ -47,33 +55,62 @@ def import_iwp_to_bw25(
         include_co2_uptake=include_co2_uptake,
     )
 
-    ei_cfs = (
-        load_cfs(
-            file_dir=output_dir,
-            iwp_version=version,
-            iwp_variant=variant,
-            source_biosphere="ecoinvent",
-            source_biosphere_version=ei_version,
-            include_co2_uptake=include_co2_uptake,
-        )
-        if ei_version
-        else None
+    ei_cfs, exio_cfs = load_cfs(
+        file_dir=output_dir,
+        iwp_version=version,
+        iwp_variant=variant,
+        ecoinvent_version=ei_version,
+        exiobase_version=exio_version,
+        include_co2_uptake=include_co2_uptake,
     )
-    exio_cfs = (
-        load_cfs(
-            file_dir=output_dir,
-            iwp_version=version,
-            iwp_variant=variant,
-            source_biosphere="exiobase",
-            source_biosphere_version=exio_version,
-            include_co2_uptake=include_co2_uptake,
-        )
-        if exio_version
-        else None
+
+    write_iwp_method_to_bw(
+        version=version,
+        variant=variant,
+        ei_data=get_data_for_method_writing(ei_cfs, ecoinvent_biosphere),
+        exio_data=get_data_for_method_writing(exio_cfs, exiobase_biosphere),
     )
 
 
 def load_cfs(
+    file_dir: Path | str,
+    iwp_version: Literal["2.2.1", "2.1"],
+    iwp_variant: Literal["expert", "footprint"],
+    ecoinvent_version: str | None,
+    exiobase_version: str | None,
+    *,
+    include_co2_uptake: bool = False,
+) -> Tuple[pd.DataFrame | None, pd.Series | None]:
+
+    if ecoinvent_version:
+        ei_cfs = cast(
+            pd.DataFrame,
+            load_cfs_for_a_source_biosphere(
+                file_dir=file_dir,
+                iwp_version=iwp_version,
+                iwp_variant=iwp_variant,
+                source_biosphere="ecoinvent",
+                source_biosphere_version=ecoinvent_version,
+                include_co2_uptake=include_co2_uptake,
+            ),
+        )
+    if exiobase_version:
+        exio_cfs = cast(
+            pd.Series,
+            load_cfs_for_a_source_biosphere(
+                file_dir=file_dir,
+                iwp_version=iwp_version,
+                iwp_variant=iwp_variant,
+                source_biosphere="exiobase",
+                source_biosphere_version=exiobase_version,
+                include_co2_uptake=include_co2_uptake,
+            ),
+        )
+
+    return ei_cfs if ecoinvent_version else None, exio_cfs if exiobase_version else None
+
+
+def load_cfs_for_a_source_biosphere(
     file_dir: Path | str,
     iwp_version: Literal["2.2.1", "2.1"],
     iwp_variant: Literal["expert", "footprint"],
@@ -140,3 +177,146 @@ def add_total_impacts_cat_to_ei(ei_cfs: pd.DataFrame) -> pd.DataFrame:
         new_total_cfs.append(total_cat_impact)
 
     return pd.concat([ei_cfs] + new_total_cfs)
+
+
+def match_impact_cat_label_to_exio_cf_values(
+    exio_biosphere_name: str, exio_cfs: pd.Series
+) -> Dict[Any, Any]:
+    # first match elementary flow names to their id in the bw db
+    exio_biosphere_name_to_id_mapping = {
+        act.as_dict()["name"]: act.as_dict()[
+            "id"
+        ]  # -> bw25 defining method through elem flow ids
+        for act in bd.Database(
+            exio_biosphere_name
+        )  # pyright: ignore[reportGeneralTypeIssues]
+    }
+    # then match impact cat label to a list containing a tuple ("elem_flow_id", cf_value)
+    # this tuple is what brightway 2.5 needs to write the method
+    return {
+        impact_cat: list(
+            zip(
+                map(
+                    exio_biosphere_name_to_id_mapping.get,
+                    cat_cf_values.index.get_level_values(1),
+                ),
+                cat_cf_values.values,
+            )
+        )
+        for impact_cat, cat_cf_values in exio_cfs.groupby(level=0)
+    }
+
+
+def get_ecoinvent_elementary_flow_ids_from_code(
+    ei_cfs: pd.DataFrame, ei_biosphere_name: str
+) -> pd.DataFrame:
+    """
+    The initial Impact World+ method for ecoinvent was built using the flow
+    code of the ecoinvent biosphere. However, in brightway 2.5, methods are
+    defined through the flow id of the biosphere. This function takes the
+    characterization factors dataframe and replaces the flow code with the
+    corresponding flow id.
+    """
+    ei_biosphere_code_to_id_mapping = {
+        act.as_dict()["code"]: str(
+            act.as_dict()["id"]
+        )  # -> bw25 defining method through elem flow ids
+        for act in bd.Database(
+            ei_biosphere_name
+        )  # pyright: ignore[reportGeneralTypeIssues]
+    }
+    ei_cfs["ID"] = ei_cfs["code"].apply(ei_biosphere_code_to_id_mapping.get).astype(str)
+
+    nan_values = ei_cfs[pd.isna(ei_cfs["ID"])]
+    if not nan_values.empty:
+        logging.warning(
+            "The following flow codes could not be matched to a flow id "
+            "in the ecoinvent biosphere: %s",
+            nan_values["code"].unique().tolist(),
+        )
+        ei_cfs = ei_cfs.dropna(subset=["ID"])
+    return ei_cfs
+
+
+def write_iwp_method_to_bw(
+    version: Literal["2.2.1", "2.1"],
+    variant: Literal["expert", "footprint"],
+    ei_data: DataForMethodWriting | None,
+    exio_data: DataForMethodWriting | None,
+) -> None:
+    if not exio_data and not ei_data:
+        raise ValueError
+
+    common_method_name = f"IMPACT World+ {version}, {variant}"
+    exio_cat_name_to_cfs_dict = (
+        match_impact_cat_label_to_exio_cf_values(
+            exio_data["bw_name"], cast(pd.Series, exio_data["cf_data"])
+        )
+        if exio_data
+        else None
+    )
+
+    suffixes = []
+    if ei_data:
+        suffixes.append(f"ecoinvent v{ei_data['version']}")
+    if exio_data:
+        suffixes.append(
+            f"exiobase v{get_exiobase_suffix_from_version(exio_data['version'])}"
+        )
+    method_name = f"{common_method_name}, {', '.join(suffixes)}"
+
+    if ei_data:
+        write_ecoinvent_methods(method_name, ei_data, exio_cat_name_to_cfs_dict)
+    else:
+        # At this point it's certain exio_cat_name_to_cfs_dict is not None
+        write_exiobase_methods(
+            method_name, cast(Dict[Any, Any], exio_cat_name_to_cfs_dict)
+        )
+    logging.info("✅ Successfully imported Impact World+")
+
+
+def write_ecoinvent_methods(
+    method_name: str,
+    ei_data: DataForMethodWriting,
+    exio_cat_name_to_cfs_dict: dict | None,
+) -> None:
+    ei_cfs = get_ecoinvent_elementary_flow_ids_from_code(
+        ei_cfs=cast(pd.DataFrame, ei_data["cf_data"]),
+        ei_biosphere_name=ei_data["bw_name"],
+    )
+    method_groups = ei_cfs.groupby(
+        ["MP or Damage", "Impact category", "CF unit"], sort=False
+    )
+    for (impact_level, impact_cat, unit), method_cfs in tqdm(
+        method_groups, desc="Creating hybrid IWP method"
+    ):
+        data = [
+            (int(flow_id), cf_value)
+            for flow_id, cf_value in zip(method_cfs["ID"], method_cfs["CF value"])
+        ]
+        if exio_cat_name_to_cfs_dict:
+            impact_cat_label = f"{impact_cat} ({unit})"
+            data.extend(exio_cat_name_to_cfs_dict.get(impact_cat_label, []))
+        write_lcia_method(
+            method_name, str(impact_level), str(impact_cat), str(unit), data
+        )
+
+
+def write_lcia_method(
+    method_name: str, impact_level: str, impact_cat: str, unit: str, data
+) -> None:
+    """Register and write a single LCIA method to Brightway."""
+    lcia_method = bd.Method((method_name, impact_level, impact_cat))
+    lcia_method.register()
+    lcia_method.metadata["unit"] = unit
+    lcia_method.write(data)
+
+
+def write_exiobase_methods(method_name: str, exio_cat_name_to_cfs_dict: dict) -> None:
+    name_and_unit_pattern = re.compile(r"^(?P<name>.*?)\s*\((?P<unit>[^)]+)\)\s*$")
+    for impact_cat_label, method_cfs in tqdm(exio_cat_name_to_cfs_dict.items()):
+        impact_cat, unit = get_impact_cat_name_and_unit_from_exio_label(
+            impact_cat_label, name_and_unit_pattern
+        )
+        impact_level = "Damage" if unit in ["DALY", "PDF.m2.yr"] else "Midpoint"
+        write_lcia_method(method_name, impact_level, impact_cat, unit, method_cfs)
