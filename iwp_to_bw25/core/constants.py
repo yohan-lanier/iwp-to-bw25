@@ -1,5 +1,16 @@
 EI_SUPPORTED_VERSIONS = ["3.8", "3.9", "3.10", "3.11", "3.12"]
-EXIOBASE_SUPPORTED_VERSIONS = ["3.8.2_and_before", "3.9_and_after"]
+EXIOBASE_SUPPORTED_VERSIONS = [
+    "3.7",
+    "3.8",
+    "3.8.1",
+    "3.8.2",
+    "3.9.4",
+    "3.9.5",
+    "3.9.6",
+    "3.10.1",
+    "3.10.2",
+    "3.11.2",
+]
 
 IWP_VERSION_ZENODO_ID = {
     "2.2.1": "10.5281/zenodo.1488368",

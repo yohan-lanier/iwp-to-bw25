@@ -1,5 +1,7 @@
 from typing import List, Literal, Tuple, TypedDict
 
+from packaging.version import Version
+
 
 class BiosphereData(TypedDict):
     version: str
@@ -22,3 +24,9 @@ def check_biosphere_version_is_supported(
             f" Supported versions are {supported_versions}"
         )
     return version, biosphere_data["bw_name"]
+
+
+def get_exiobase_suffix_from_version(exiobase_version: str) -> str:
+    if Version(exiobase_version) < Version("3.8.2"):
+        return "3.8.2_and_before"
+    return "3.9_and_after"
