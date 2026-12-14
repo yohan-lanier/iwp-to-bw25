@@ -1,3 +1,4 @@
+import logging
 from re import Pattern
 from typing import List, Literal, Tuple, TypedDict
 
@@ -117,3 +118,18 @@ def get_impact_cat_name_and_unit_from_exio_label(
         return name_and_unit_match.group("name"), name_and_unit_match.group("unit")
 
     raise ValueError(f"Could not extract name and unit from label {label}")
+
+
+def assert_method_is_not_already_imported(
+    matching_pattern: str,
+):
+    matching_methods = [m for m in bd.methods if (matching_pattern in m[0])]
+    if matching_methods:
+        logging.warning(
+            "Found %i Impact World+ methods in your current brightway "
+            "project that match your biosphere. Methods will be "
+            "deleted and imported again.",
+            len(matching_methods),
+        )
+        for m in matching_methods:
+            del bd.methods[m]

@@ -17,6 +17,7 @@ from iwp_to_bw25.core.download_iwp import download_iwp_xlsx_files
 from iwp_to_bw25.core.utils import (
     BiosphereMetadata,
     DataForMethodWriting,
+    assert_method_is_not_already_imported,
     check_biosphere_metadata,
     get_data_for_method_writing,
     get_exiobase_suffix_from_version,
@@ -267,6 +268,8 @@ def write_iwp_method_to_bw(
             f"exiobase v{get_exiobase_suffix_from_version(exio_data['version'])}"
         )
     method_name = f"{common_method_name}, {', '.join(suffixes)}"
+
+    assert_method_is_not_already_imported(method_name)
 
     if ei_data:
         write_ecoinvent_methods(method_name, ei_data, exio_cat_name_to_cfs_dict)
