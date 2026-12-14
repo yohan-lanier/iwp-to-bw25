@@ -56,7 +56,7 @@ def check_biosphere_db_exists(biosphere_name: str):
 
 
 def get_exiobase_suffix_from_version(exiobase_version: str) -> str:
-    if Version(exiobase_version) < Version("3.8.2"):
+    if Version(exiobase_version) <= Version("3.8.2"):
         return "3.8.2_and_before"
     return "3.9_and_after"
 
