@@ -17,7 +17,7 @@ from iwp_to_bw25.core.download_iwp import download_iwp_xlsx_files
 from iwp_to_bw25.core.utils import (
     BiosphereMetadata,
     DataForMethodWriting,
-    check_biosphere_version_is_supported,
+    check_biosphere_metadata,
     get_data_for_method_writing,
     get_exiobase_suffix_from_version,
     get_impact_cat_name_and_unit_from_exio_label,
@@ -39,12 +39,15 @@ def import_iwp_to_bw25(
             "An ecoinvent and/or exiobase version must be specified to"
             "use this module."
         )
-    ei_version = check_biosphere_version_is_supported(
+    ecoinvent_biosphere = check_biosphere_metadata(
         ecoinvent_biosphere, EI_SUPPORTED_VERSIONS, "ecoinvent"
     )
-    exio_version = check_biosphere_version_is_supported(
+    exiobase_biosphere = check_biosphere_metadata(
         exiobase_biosphere, EXIOBASE_SUPPORTED_VERSIONS, "exiobase"
     )
+
+    ei_version = ecoinvent_biosphere["version"] if ecoinvent_biosphere else None
+    exio_version = exiobase_biosphere["version"] if exiobase_biosphere else None
 
     download_iwp_xlsx_files(
         version=version,

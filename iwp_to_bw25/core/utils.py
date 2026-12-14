@@ -1,6 +1,7 @@
 from re import Pattern
 from typing import List, Literal, Tuple, TypedDict
 
+import bw2data as bd
 import pandas as pd
 from packaging.version import Version
 from pandas import DataFrame, Series
@@ -17,22 +18,40 @@ class DataForMethodWriting(BiosphereMetadata):
     cf_data: DataFrame | Series
 
 
-def check_biosphere_version_is_supported(
-    biosphere_data: BiosphereMetadata | None,
+def check_biosphere_metadata(
+    biosphere_metadata: BiosphereMetadata | None,
     supported_versions: List[str],
     source_db: Literal["ecoinvent", "exiobase"],
-) -> str | None:
-
-    if not biosphere_data:
+) -> BiosphereMetadata | None:
+    if not biosphere_metadata:
         return None
 
-    version = biosphere_data["version"]
-    if version not in supported_versions:
+    check_biosphere_db_exists(biosphere_metadata["bw_name"])
+    check_biosphere_version_is_supported(
+        biosphere_metadata["version"], supported_versions, source_db
+    )
+    return biosphere_metadata
+
+
+def check_biosphere_version_is_supported(
+    biosphere_version: str,
+    supported_versions: List[str],
+    source_db: Literal["ecoinvent", "exiobase"],
+) -> None:
+
+    if biosphere_version not in supported_versions:
         raise ValueError(
-            f"Unsupported {source_db} biosphere version {version}."
+            f"Unsupported {source_db} biosphere version {biosphere_version}."
             f" Supported versions are {supported_versions}"
         )
-    return version
+
+
+def check_biosphere_db_exists(biosphere_name: str):
+    if not biosphere_name in bd.databases:
+        raise ValueError(
+            f"Database {biosphere_name} is not in brightway. Make sure to use"
+            " a biosphere database that is already imported in your project."
+        )
 
 
 def get_exiobase_suffix_from_version(exiobase_version: str) -> str:
