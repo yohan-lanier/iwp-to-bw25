@@ -1,0 +1,1 @@
+from iwp_to_bw25.core.import_to_bw import import_iwp_to_bw25

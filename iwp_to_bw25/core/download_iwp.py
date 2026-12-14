@@ -4,7 +4,7 @@ from typing import Literal
 from packaging.version import Version
 from zenodo_get import download
 
-from iwp_to_bw25.constants import (
+from iwp_to_bw25.core.constants import (
     INCLUDE_CO2_UPTAKE,
     IWP_EI_COMPATIBILITY,
     IWP_VERSION_ZENODO_ID,
