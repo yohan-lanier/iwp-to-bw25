@@ -294,7 +294,7 @@ def write_ecoinvent_methods(
         ["MP or Damage", "Impact category", "CF unit"], sort=False
     )
     for (impact_level, impact_cat, unit), method_cfs in tqdm(
-        method_groups, desc="Creating hybrid IWP method"
+        method_groups, desc="Creating IWP method"
     ):
         data = [
             (int(flow_id), cf_value)
