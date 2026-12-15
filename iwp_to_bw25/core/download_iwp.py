@@ -4,7 +4,7 @@ from typing import Literal
 
 from zenodo_get import download
 
-from iwp_to_bw25.core.constants import IWP_EI_COMPATIBILITY, IWP_VERSION_ZENODO_ID
+from iwp_to_bw25.core.constants import IWP_VERSION_ZENODO_ID
 from iwp_to_bw25.core.utils import iwp_file_name_from_parameters
 
 
@@ -26,10 +26,6 @@ def download_iwp_xlsx_files(
 
     file_glob = []
     if ecoinvent_version:
-        assert ecoinvent_version in IWP_EI_COMPATIBILITY[version], (
-            f"ecoinvent version {ecoinvent_version} is incompatible with"
-            f" Impact World+ version {version}"
-        )
         file_glob.append(
             iwp_file_name_from_parameters(
                 iwp_version=version,
@@ -40,11 +36,6 @@ def download_iwp_xlsx_files(
             )
         )
     if exiobase_version:
-        if version < "2.2.1":
-            assert exiobase_version <= "3.8.2", (
-                f"exiobase version {exiobase_version} is incompatible with"
-                f" Impact World+ version {version}."
-            )
         file_glob.append(
             iwp_file_name_from_parameters(
                 iwp_version=version,
@@ -70,6 +61,7 @@ def download_iwp_xlsx_files(
             " No files will be downloaded."
         )
         return
+
     download(
         zenodo_record,
         file_glob=(tuple(final_file_glob)),

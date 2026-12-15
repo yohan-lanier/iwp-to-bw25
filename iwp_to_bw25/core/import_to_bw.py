@@ -41,10 +41,10 @@ def import_iwp_to_bw25(
             "use this module."
         )
     ecoinvent_biosphere = check_biosphere_metadata(
-        ecoinvent_biosphere, EI_SUPPORTED_VERSIONS, "ecoinvent"
+        ecoinvent_biosphere, EI_SUPPORTED_VERSIONS, "ecoinvent", iwp_version=version
     )
     exiobase_biosphere = check_biosphere_metadata(
-        exiobase_biosphere, EXIOBASE_SUPPORTED_VERSIONS, "exiobase"
+        exiobase_biosphere, EXIOBASE_SUPPORTED_VERSIONS, "exiobase", iwp_version=version
     )
 
     ei_version = ecoinvent_biosphere["version"] if ecoinvent_biosphere else None

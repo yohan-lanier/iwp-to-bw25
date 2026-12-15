@@ -7,7 +7,7 @@ import pandas as pd
 from packaging.version import Version
 from pandas import DataFrame, Series
 
-from iwp_to_bw25.core.constants import INCLUDE_CO2_UPTAKE
+from iwp_to_bw25.core.constants import INCLUDE_CO2_UPTAKE, IWP_EI_COMPATIBILITY
 
 
 class BiosphereMetadata(TypedDict):
@@ -23,6 +23,7 @@ def check_biosphere_metadata(
     biosphere_metadata: BiosphereMetadata | None,
     supported_versions: List[str],
     source_db: Literal["ecoinvent", "exiobase"],
+    iwp_version: Literal["2.2.1", "2.1"],
 ) -> BiosphereMetadata | None:
     if not biosphere_metadata:
         return None
@@ -30,6 +31,9 @@ def check_biosphere_metadata(
     check_biosphere_db_exists(biosphere_metadata["bw_name"])
     check_biosphere_version_is_supported(
         biosphere_metadata["version"], supported_versions, source_db
+    )
+    check_biosphere_version_is_compatible_with_iwp(
+        biosphere_metadata["version"], source_db, iwp_version
     )
     return biosphere_metadata
 
@@ -45,6 +49,28 @@ def check_biosphere_version_is_supported(
             f"Unsupported {source_db} biosphere version {biosphere_version}."
             f" Supported versions are {supported_versions}"
         )
+
+
+def check_biosphere_version_is_compatible_with_iwp(
+    biosphere_version: str,
+    source_db: Literal["ecoinvent", "exiobase"],
+    iwp_version: Literal["2.2.1", "2.1"],
+):
+    if source_db == "ecoinvent":
+        if biosphere_version not in IWP_EI_COMPATIBILITY[iwp_version]:
+            raise ValueError(
+                f"ecoinvent version {biosphere_version} is incompatible with"
+                f" Impact World+ version {iwp_version}. Compatible versions are"
+                f" {IWP_EI_COMPATIBILITY[iwp_version]}"
+            )
+    elif source_db == "exiobase":
+        if Version(iwp_version) < Version("2.2.1"):
+            if Version(biosphere_version) > Version("3.8.2"):
+                raise ValueError(
+                    f"exiobase version {biosphere_version} is incompatible with"
+                    f" Impact World+ version {iwp_version}. Compatible versions are"
+                    " 3.8.2 and before."
+                )
 
 
 def check_biosphere_db_exists(biosphere_name: str):
@@ -123,7 +149,7 @@ def get_impact_cat_name_and_unit_from_exio_label(
 def assert_method_is_not_already_imported(
     matching_pattern: str,
 ):
-    matching_methods = [m for m in bd.methods if (matching_pattern in m[0])]
+    matching_methods = [m for m in bd.methods if matching_pattern in m[0]]
     if matching_methods:
         logging.warning(
             "Found %i Impact World+ methods in your current brightway "
