@@ -195,6 +195,13 @@ def match_impact_cat_label_to_exio_cf_values(
             exio_biosphere_name
         )  # pyright: ignore[reportGeneralTypeIssues]
     }
+    flow_names = exio_cfs.index.get_level_values(1).unique()
+    missing = [n for n in flow_names if n not in exio_biosphere_name_to_id_mapping]
+    if missing:
+        raise ValueError(
+            f"{len(missing)} elementary flows could from IWP were not found in"
+            f"the exiobase biosphere database. Missing flows: {missing}"
+        )
     # then match impact cat label to a list containing a tuple ("elem_flow_id", cf_value)
     # this tuple is what brightway 2.5 needs to write the method
     return {
@@ -229,8 +236,8 @@ def get_ecoinvent_elementary_flow_ids_from_code(
             ei_biosphere_name
         )  # pyright: ignore[reportGeneralTypeIssues]
     }
-    ei_cfs["ID"] = ei_cfs["code"].apply(ei_biosphere_code_to_id_mapping.get).astype(str)
-
+    ei_cfs = ei_cfs.copy()
+    ei_cfs["ID"] = ei_cfs["code"].map(ei_biosphere_code_to_id_mapping)
     nan_values = ei_cfs[pd.isna(ei_cfs["ID"])]
     if not nan_values.empty:
         logging.warning(
@@ -239,6 +246,7 @@ def get_ecoinvent_elementary_flow_ids_from_code(
             nan_values["code"].unique().tolist(),
         )
         ei_cfs = ei_cfs.dropna(subset=["ID"])
+    ei_cfs["ID"] = ei_cfs["ID"].astype(str)
     return ei_cfs
 
 
