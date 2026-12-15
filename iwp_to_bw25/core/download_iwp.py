@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 from typing import Literal
 
@@ -54,16 +55,24 @@ def download_iwp_xlsx_files(
             "An ecoinvent and/or exiobase version must be specified to"
             "download files."
         )
+
+    final_file_glob = [
+        file for file in file_glob if check_if_need_to_download(file, output_dir)
+    ]
+    if not final_file_glob:
+        logging.info(
+            "All requested files already exist in the output directory."
+            " No files will be downloaded."
+        )
+        return
     download(
         zenodo_record,
-        file_glob=(
-            tuple(file_glob)
-            if file_glob
-            else iwp_file_name_from_parameters(
-                iwp_version=version,
-                iwp_variant=variant,
-                include_co2_uptake=include_co2_uptake,
-            )
-        ),
+        file_glob=(tuple(final_file_glob)),
         output_dir=output_dir,
     )
+
+
+def check_if_need_to_download(file_glob: str, output_dir: Path | str):
+    output_dir = Path(output_dir)
+    matching_files = list(output_dir.glob(file_glob))
+    return len(matching_files) == 0
