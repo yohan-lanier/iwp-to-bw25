@@ -10,24 +10,17 @@ authors = [
 version = "0.1.0"
 requires-python = ">=3.12"
 readme = "README.md"
-dynamic = ["dependencies"]
+dynamic = ["dependencies", "optional-dependencies"]
 
-[project.optional-dependencies]
-dev = [
-  "black==26.1.0"
-  "pre-commit==4.5.1"
-  "pylint==4.0.5"
-  "mypy==1.19.1"
-  "build==1.6.1"
-  "pandas-stubs==3.0.0.260204"
-  "types-tqdm"
-]
 
 [tool.setuptools.packages.find]
 exclude = ["data"]
 
 [tool.setuptools.dynamic]
 dependencies = {file = ["requirements.txt"]}
+
+[tool.setuptools.dynamic.optional-dependencies]
+optional-dependencies = {file = ["requirements-dev.txt"]}
 
 [[tool.mypy.overrides]]
 module = ["bw2data.*", "bw2io.*","zenodo_get.*"]
