@@ -40,6 +40,11 @@ def download_iwp_xlsx_files(
             )
         )
     if exiobase_version:
+        if version < "2.2.1":
+            assert exiobase_version <= "3.8.2", (
+                f"exiobase version {exiobase_version} is incompatible with"
+                f" Impact World+ version {version}."
+            )
         file_glob.append(
             iwp_file_name_from_parameters(
                 iwp_version=version,
