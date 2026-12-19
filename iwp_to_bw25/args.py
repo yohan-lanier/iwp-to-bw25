@@ -15,6 +15,7 @@ class IwpToBw25Args(Tap):
     exio_biosphere_bw_name: str | None = None
     include_co2_uptake: bool = False
     output_dir: str = "./data"
+    overwrite_existing_method: bool = False
 
     def configure(self) -> None:
 
@@ -76,6 +77,7 @@ class IwpToBw25Args(Tap):
             help="Include CO2 uptake in the import.",
             dest="include_co2_uptake",
             required=False,
+            default=False,
         )
         self.add_argument(
             "-o",
@@ -84,6 +86,15 @@ class IwpToBw25Args(Tap):
             dest="output_dir",
             required=False,
             default="./data",
+        )
+        self.add_argument(
+            "-o",
+            "--overwrite-existing-method",
+            action="store_true",
+            help="Overwrite existing Impact World+ method in Brightway25 if it exists.",
+            dest="overwrite_existing_method",
+            required=False,
+            default=False,
         )
 
 

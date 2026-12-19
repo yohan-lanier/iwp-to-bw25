@@ -34,6 +34,7 @@ def import_iwp_to_bw25(
     *,
     output_dir: Path | str = ".",
     include_co2_uptake: bool = False,
+    overwrite_existing_method: bool = False,
 ) -> None:
     if not ecoinvent_biosphere and not exiobase_biosphere:
         raise ValueError(
@@ -73,6 +74,7 @@ def import_iwp_to_bw25(
         variant=variant,
         ei_data=get_data_for_method_writing(ei_cfs, ecoinvent_biosphere),
         exio_data=get_data_for_method_writing(exio_cfs, exiobase_biosphere),
+        overwrite_existing_method=overwrite_existing_method,
     )
 
 
@@ -253,8 +255,10 @@ def get_ecoinvent_elementary_flow_ids_from_code(
 def write_iwp_method_to_bw(
     version: Literal["2.2.1", "2.1"],
     variant: Literal["expert", "footprint"],
+    *,
     ei_data: DataForMethodWriting | None,
     exio_data: DataForMethodWriting | None,
+    overwrite_existing_method: bool = False,
 ) -> None:
     if not exio_data and not ei_data:
         raise ValueError
@@ -276,23 +280,30 @@ def write_iwp_method_to_bw(
             f"exiobase v{get_exiobase_suffix_from_version(exio_data['version'])}"
         )
     method_name = f"{common_method_name}, {', '.join(suffixes)}"
+    method_source = " and ".join(suffixes)
 
-    assert_method_is_not_already_imported(method_name)
-
-    if ei_data:
-        write_ecoinvent_methods(method_name, ei_data, exio_cat_name_to_cfs_dict)
-    else:
-        # At this point it's certain exio_cat_name_to_cfs_dict is not None
-        write_exiobase_methods(
-            method_name, cast(Dict[Any, Any], exio_cat_name_to_cfs_dict)
-        )
-    logging.info("✅ Successfully imported Impact World+")
+    if assert_method_is_not_already_imported(
+        method_name, overwrite_existing_method=overwrite_existing_method
+    ):
+        if ei_data:
+            write_ecoinvent_methods(
+                method_name, ei_data, exio_cat_name_to_cfs_dict, source=method_source
+            )
+        else:
+            # At this point it's certain exio_cat_name_to_cfs_dict is not None
+            write_exiobase_methods(
+                method_name,
+                cast(Dict[Any, Any], exio_cat_name_to_cfs_dict),
+                source=method_source,
+            )
+        logging.info("✅ Successfully imported Impact World+")
 
 
 def write_ecoinvent_methods(
     method_name: str,
     ei_data: DataForMethodWriting,
     exio_cat_name_to_cfs_dict: dict | None,
+    source: str,
 ) -> None:
     ei_cfs = get_ecoinvent_elementary_flow_ids_from_code(
         ei_cfs=cast(pd.DataFrame, ei_data["cf_data"]),
@@ -312,25 +323,29 @@ def write_ecoinvent_methods(
             impact_cat_label = f"{impact_cat} ({unit})"
             data.extend(exio_cat_name_to_cfs_dict.get(impact_cat_label, []))
         write_lcia_method(
-            method_name, str(impact_level), str(impact_cat), str(unit), data
+            source, method_name, str(impact_cat), str(impact_level), str(unit), data
         )
 
 
 def write_lcia_method(
-    method_name: str, impact_level: str, impact_cat: str, unit: str, data
+    source: str, method_name: str, impact_cat: str, impact_level: str, unit: str, data
 ) -> None:
     """Register and write a single LCIA method to Brightway."""
-    lcia_method = bd.Method((method_name, impact_level, impact_cat))
+    lcia_method = bd.Method((source, method_name, impact_cat, impact_level))
     lcia_method.register()
     lcia_method.metadata["unit"] = unit
     lcia_method.write(data)
 
 
-def write_exiobase_methods(method_name: str, exio_cat_name_to_cfs_dict: dict) -> None:
+def write_exiobase_methods(
+    method_name: str, exio_cat_name_to_cfs_dict: dict, source: str
+) -> None:
     name_and_unit_pattern = re.compile(r"^(?P<name>.*?)\s*\((?P<unit>[^)]+)\)\s*$")
     for impact_cat_label, method_cfs in tqdm(exio_cat_name_to_cfs_dict.items()):
         impact_cat, unit = get_impact_cat_name_and_unit_from_exio_label(
             impact_cat_label, name_and_unit_pattern
         )
         impact_level = "Damage" if unit in ["DALY", "PDF.m2.yr"] else "Midpoint"
-        write_lcia_method(method_name, impact_level, impact_cat, unit, method_cfs)
+        write_lcia_method(
+            source, method_name, impact_cat, impact_level, unit, method_cfs
+        )
