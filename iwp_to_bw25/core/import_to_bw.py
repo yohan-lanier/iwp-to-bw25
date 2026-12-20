@@ -35,7 +35,7 @@ def import_iwp_to_bw25(
     output_dir: Path | str = ".",
     include_co2_uptake: bool = False,
     overwrite_existing_method: bool = False,
-) -> None:
+) -> str:
     if not ecoinvent_biosphere and not exiobase_biosphere:
         raise ValueError(
             "An ecoinvent and/or exiobase version must be specified to"
@@ -69,7 +69,7 @@ def import_iwp_to_bw25(
         include_co2_uptake=include_co2_uptake,
     )
 
-    write_iwp_method_to_bw(
+    return write_iwp_method_to_bw(
         version=version,
         variant=variant,
         ei_data=get_data_for_method_writing(ei_cfs, ecoinvent_biosphere),
@@ -259,7 +259,7 @@ def write_iwp_method_to_bw(
     ei_data: DataForMethodWriting | None,
     exio_data: DataForMethodWriting | None,
     overwrite_existing_method: bool = False,
-) -> None:
+) -> str:
     if not exio_data and not ei_data:
         raise ValueError
 
@@ -297,6 +297,8 @@ def write_iwp_method_to_bw(
                 source=method_source,
             )
         logging.info("✅ Successfully imported Impact World+")
+
+    return method_name
 
 
 def write_ecoinvent_methods(
