@@ -263,7 +263,7 @@ def write_iwp_method_to_bw(
     if not exio_data and not ei_data:
         raise ValueError
 
-    common_method_name = f"IMPACT World+ {version}, {variant}"
+    method_name = f"IMPACT World+ v{version}, {variant}"
     exio_cat_name_to_cfs_dict = (
         match_impact_cat_label_to_exio_cf_values(
             exio_data["bw_name"], cast(pd.Series, exio_data["cf_data"])
@@ -272,15 +272,14 @@ def write_iwp_method_to_bw(
         else None
     )
 
-    suffixes = []
+    sources = []
     if ei_data:
-        suffixes.append(f"ecoinvent v{ei_data['version']}")
+        sources.append(f"ecoinvent-{ei_data['version']}")
     if exio_data:
-        suffixes.append(
-            f"exiobase v{get_exiobase_suffix_from_version(exio_data['version'])}"
+        sources.append(
+            f"exiobase-{get_exiobase_suffix_from_version(exio_data['version'])}"
         )
-    method_name = f"{common_method_name}, {', '.join(suffixes)}"
-    method_source = " and ".join(suffixes)
+    method_source = "; ".join(sources)
 
     if assert_method_is_not_already_imported(
         method_name, overwrite_existing_method=overwrite_existing_method
