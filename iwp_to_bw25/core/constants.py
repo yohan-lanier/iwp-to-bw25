@@ -35,4 +35,6 @@ IWP_ECOINVENT_USEFUL_COLUMNS = [
 IWP_TOTAL_CAT_TO_UNIT = {
     "Total ecosystem quality": "PDF.m2.yr",
     "Total human health": "DALY",
+    "Total ecosystem quality, without beta": "PDF.m2.yr",
+    "Total human health, without beta": "DALY",
 }

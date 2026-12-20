@@ -161,7 +161,11 @@ def add_total_impacts_cat_to_exio(exio_cfs: pd.Series) -> pd.Series:
     new_total_cfs = []
 
     for cat_name, unit in IWP_TOTAL_CAT_TO_UNIT.items():
-        total_cat_impact = exio_cfs.filter(like=unit).groupby(level=1).sum()
+        if "without beta" in cat_name:
+            exio_cfs = exio_cfs[~exio_cfs.index.str.contains("(beta)")]
+            total_cat_impact = exio_cfs.filter(like=unit).groupby(level=1).sum()
+        else:
+            total_cat_impact = exio_cfs.filter(like=unit).groupby(level=1).sum()
         total_cat_impact.index = pd.MultiIndex.from_product(
             [[cat_name + f" ({unit})"], total_cat_impact.index]
         )
@@ -173,12 +177,23 @@ def add_total_impacts_cat_to_exio(exio_cfs: pd.Series) -> pd.Series:
 def add_total_impacts_cat_to_ei(ei_cfs: pd.DataFrame) -> pd.DataFrame:
     new_total_cfs = []
     for cat_name, unit in IWP_TOTAL_CAT_TO_UNIT.items():
-        total_cat_impact = (
-            ei_cfs[ei_cfs["CF unit"] == unit]
-            .groupby("ID")
-            .agg({"CF value": "sum"})
-            .reset_index()
-        )
+        if "without beta" in cat_name:
+            total_cat_impact = (
+                ei_cfs[
+                    (ei_cfs["CF unit"] == unit)
+                    & (~ei_cfs["Impact category"].str.contains("(beta)"))
+                ]
+                .groupby("ID")
+                .agg({"CF value": "sum"})
+                .reset_index()
+            )
+        else:
+            total_cat_impact = (
+                ei_cfs[ei_cfs["CF unit"] == unit]
+                .groupby("ID")
+                .agg({"CF value": "sum"})
+                .reset_index()
+            )
         total_cat_impact["CF unit"] = unit
         total_cat_impact["MP or Damage"] = "Damage"
         total_cat_impact["Impact category"] = cat_name
