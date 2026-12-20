@@ -10,6 +10,7 @@ from tqdm import tqdm
 from iwp_to_bw25.core.constants import (
     EI_SUPPORTED_VERSIONS,
     EXIOBASE_SUPPORTED_VERSIONS,
+    INCLUDE_CO2_UPTAKE,
     IWP_ECOINVENT_USEFUL_COLUMNS,
     IWP_TOTAL_CAT_TO_UNIT,
 )
@@ -75,6 +76,7 @@ def import_iwp_to_bw25(
         ei_data=get_data_for_method_writing(ei_cfs, ecoinvent_biosphere),
         exio_data=get_data_for_method_writing(exio_cfs, exiobase_biosphere),
         overwrite_existing_method=overwrite_existing_method,
+        include_co2_uptake=include_co2_uptake,
     )
 
 
@@ -259,11 +261,14 @@ def write_iwp_method_to_bw(
     ei_data: DataForMethodWriting | None,
     exio_data: DataForMethodWriting | None,
     overwrite_existing_method: bool = False,
+    include_co2_uptake: bool = False,
 ) -> str:
     if not exio_data and not ei_data:
         raise ValueError
 
     method_name = f"IMPACT World+ v{version}, {variant}"
+    if include_co2_uptake:
+        method_name += INCLUDE_CO2_UPTAKE
     exio_cat_name_to_cfs_dict = (
         match_impact_cat_label_to_exio_cf_values(
             exio_data["bw_name"], cast(pd.Series, exio_data["cf_data"])
