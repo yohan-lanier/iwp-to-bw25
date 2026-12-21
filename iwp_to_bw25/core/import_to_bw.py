@@ -8,6 +8,8 @@ import pandas as pd
 from tqdm import tqdm
 
 from iwp_to_bw25.core.constants import (
+    CC_CATEGORIES,
+    CC_CATEGORIES_SUFFIXES,
     EI_SUPPORTED_VERSIONS,
     EXIOBASE_SUPPORTED_VERSIONS,
     INCLUDE_CO2_UPTAKE,
@@ -140,13 +142,19 @@ def load_cfs_for_a_source_biosphere(
         usecols=(
             IWP_ECOINVENT_USEFUL_COLUMNS if source_biosphere == "ecoinvent" else None
         ),
-    )
+    ).drop_duplicates()
 
     if source_biosphere == "ecoinvent":
         cfs = cfs.dropna(subset=IWP_ECOINVENT_USEFUL_COLUMNS).copy()
         cfs["CF value"] = pd.to_numeric(cfs["CF value"])
         cfs = cfs.loc[cfs["CF value"] != 0]
-        return add_total_impacts_cat_to_ei(cfs.copy()).rename(columns={"ID": "code"})
+        cfs = add_total_impacts_cat_to_ei(cfs.copy())
+        if include_co2_uptake:
+            # add cc method after total aop categories are computed to avoid double counting
+            return add_total_ei_cc_methods_for_include_co2_uptake_case(
+                cfs.copy()
+            ).rename(columns={"ID": "code"})
+        return cfs.rename(columns={"ID": "code"})
 
     if source_biosphere == "exiobase":
         cfs_serie = cast(pd.Series, cfs.stack())
@@ -200,6 +208,33 @@ def add_total_impacts_cat_to_ei(ei_cfs: pd.DataFrame) -> pd.DataFrame:
         new_total_cfs.append(total_cat_impact)
 
     return pd.concat([ei_cfs] + new_total_cfs)
+
+
+def add_total_ei_cc_methods_for_include_co2_uptake_case(
+    ei_cfs: pd.DataFrame,
+) -> pd.DataFrame:
+    """
+    In incl. CO2 uptake versions, all climate change methods (midpoint and endpoint)
+    are divided into 4 subcategories (co2 uptake, fossil, biogenic, luluc) which do
+    not overlap.
+    For each climate change indicator, this methods sums the 4 subcategories to create
+    a "total" indicator.
+    """
+    new_total_cfs = []
+    for cc_cat in CC_CATEGORIES:
+        all_cfs = ei_cfs.copy()
+        cc_cat_cfs = all_cfs[
+            all_cfs["Impact category"].isin(
+                [f"{cc_cat}, {suffixe}" for suffixe in CC_CATEGORIES_SUFFIXES]
+            )
+        ]
+        assert (
+            not cc_cat_cfs.empty
+        ), f"Ouups, must be an error in cc cat '{cc_cat}' name dict"
+        cc_cat_cfs["Impact category"] = f"{cc_cat}, total"
+        new_total_cfs.append(cc_cat_cfs.drop_duplicates())
+
+    return pd.concat([ei_cfs] + new_total_cfs).drop_duplicates()
 
 
 def match_impact_cat_label_to_exio_cf_values(

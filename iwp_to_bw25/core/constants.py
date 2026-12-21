@@ -38,3 +38,16 @@ IWP_TOTAL_CAT_TO_UNIT = {
     "Total ecosystem quality, without beta": "PDF.m2.yr",
     "Total human health, without beta": "DALY",
 }
+
+CC_CATEGORIES = [
+    "Climate change, short term",
+    "Climate change, long term",
+    "Climate change, human health, short term",
+    "Climate change, human health, long term",
+    "Climate change, ecosystem quality, terrestrial ecosystem, short term",
+    "Climate change, ecosystem quality, terrestrial ecosystem, long term",
+    "Climate change, ecosystem quality, marine ecosystem, short term (beta)",
+    "Climate change, ecosystem quality, marine ecosystem, long term (beta)",
+]
+
+CC_CATEGORIES_SUFFIXES = ["CO2 uptake", "biogenic", "fossil", "land transformation"]
