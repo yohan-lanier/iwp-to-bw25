@@ -29,4 +29,5 @@ if __name__ == "__main__":
         ),
         output_dir=args.output_dir,
         include_co2_uptake=args.include_co2_uptake,
+        overwrite_existing_method=args.overwrite_existing_method,
     )
