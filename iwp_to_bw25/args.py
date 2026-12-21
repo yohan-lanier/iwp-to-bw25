@@ -88,7 +88,7 @@ class IwpToBw25Args(Tap):
             default="./data",
         )
         self.add_argument(
-            "-o",
+            "-u",
             "--overwrite-existing-method",
             action="store_true",
             help="Overwrite existing Impact World+ method in Brightway25 if it exists.",
