@@ -227,13 +227,13 @@ def add_total_ei_cc_methods_for_include_co2_uptake_case(
         all_cfs = ei_cfs.copy()
         cc_cat_cfs = all_cfs[
             all_cfs["Impact category"].isin(
-                [f"{cc_cat}, {suffixe}" for suffixe in CC_CATEGORIES_SUFFIXES]
+                [f"{cc_cat}, {suffix}" for suffix in CC_CATEGORIES_SUFFIXES]
             )
         ]
         assert (
             not cc_cat_cfs.empty
         ), f"Ouups, must be an error in cc cat '{cc_cat}' name dict"
-        cc_cat_cfs["Impact category"] = f"{cc_cat}, total"
+        cc_cat_cfs["Impact category"] = cc_cat
         new_total_cfs.append(cc_cat_cfs.drop_duplicates())
 
     return pd.concat([ei_cfs] + new_total_cfs).drop_duplicates()
@@ -328,18 +328,23 @@ def write_iwp_method_to_bw(
         if exio_data
         else None
     )
+    ei_version = None
+    exio_version = None
 
     sources = []
     if ei_data:
-        sources.append(f"ecoinvent-{ei_data['version']}")
+        ei_version = ei_data["version"]
+        sources.append(f"ecoinvent-{ei_version}")
     if exio_data:
-        sources.append(
-            f"exiobase-{get_exiobase_suffix_from_version(exio_data['version'])}"
-        )
+        exio_version = exio_data["version"]
+        sources.append(f"exiobase-{get_exiobase_suffix_from_version(exio_version)}")
     method_source = "; ".join(sources)
 
     if assert_method_is_not_already_imported(
-        method_name, overwrite_existing_method=overwrite_existing_method
+        method_name,
+        ei_version,
+        exio_version,
+        overwrite_existing_method=overwrite_existing_method,
     ):
         if ei_data:
             write_ecoinvent_methods(

@@ -147,9 +147,34 @@ def get_impact_cat_name_and_unit_from_exio_label(
 
 
 def assert_method_is_not_already_imported(
-    matching_pattern: str, overwrite_existing_method: bool = False
+    matching_pattern: str,
+    ei_version: str | None,
+    exio_version: str | None,
+    overwrite_existing_method: bool = False,
 ) -> bool:
-    matching_methods = [m for m in bd.methods if matching_pattern == m[1]]
+    ei_source = f"ecoinvent-{ei_version}"
+    exio_source = ""
+    if exio_version:
+        exio_source = f"exiobase-{get_exiobase_suffix_from_version(exio_version)}"
+    if ei_version:
+        if exio_version:
+            matching_methods = [
+                m
+                for m in bd.methods
+                if (matching_pattern == m[1])
+                and ("; ".join([ei_source, exio_source]) == m[0])
+            ]
+        else:
+            matching_methods = [
+                m for m in bd.methods if matching_pattern == m[1] and ei_source == m[0]
+            ]
+    elif exio_version:
+        matching_methods = [
+            m for m in bd.methods if matching_pattern == m[1] and exio_source == m[0]
+        ]
+    else:
+        raise ValueError()
+
     if matching_methods:
         logging.warning(
             "Found %i Impact World+ methods in your current brightway "
