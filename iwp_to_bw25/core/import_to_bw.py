@@ -170,7 +170,9 @@ def add_total_impacts_cat_to_exio(exio_cfs: pd.Series) -> pd.Series:
 
     for cat_name, unit in IWP_TOTAL_CAT_TO_UNIT.items():
         if "without beta" in cat_name:
-            exio_cfs = exio_cfs[~exio_cfs.index.str.contains("(beta)", regex=False)]
+            exio_cfs = exio_cfs[
+                ~exio_cfs.index.get_level_values(0).str.contains("(beta)", regex=False)
+            ]
             total_cat_impact = exio_cfs.filter(like=unit).groupby(level=1).sum()
         else:
             total_cat_impact = exio_cfs.filter(like=unit).groupby(level=1).sum()
