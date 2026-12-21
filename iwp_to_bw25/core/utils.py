@@ -149,7 +149,7 @@ def get_impact_cat_name_and_unit_from_exio_label(
 def assert_method_is_not_already_imported(
     matching_pattern: str, overwrite_existing_method: bool = False
 ) -> bool:
-    matching_methods = [m for m in bd.methods if matching_pattern in m[1]]
+    matching_methods = [m for m in bd.methods if matching_pattern == m[1]]
     if matching_methods:
         logging.warning(
             "Found %i Impact World+ methods in your current brightway "
