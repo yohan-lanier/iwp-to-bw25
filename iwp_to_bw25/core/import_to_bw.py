@@ -224,12 +224,11 @@ def add_total_ei_cc_methods_for_include_co2_uptake_case(
     """
     new_total_cfs = []
     for cc_cat in CC_CATEGORIES:
-        all_cfs = ei_cfs.copy()
-        cc_cat_cfs = all_cfs[
-            all_cfs["Impact category"].isin(
+        cc_cat_cfs = ei_cfs[
+            ei_cfs["Impact category"].isin(
                 [f"{cc_cat}, {suffix}" for suffix in CC_CATEGORIES_SUFFIXES]
             )
-        ]
+        ].copy()
         assert (
             not cc_cat_cfs.empty
         ), f"Ouups, must be an error in cc cat '{cc_cat}' name dict"
